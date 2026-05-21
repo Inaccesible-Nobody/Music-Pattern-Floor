@@ -1,0 +1,370 @@
+﻿<!DOCTYPE html>
+<html>
+<head>
+    <title>Music Scatter Plot</title>
+    <style>
+        :root {
+            --bg-main: #121418;
+            --bg-elev-1: #1a1f26;
+            --bg-elev-2: #202630;
+            --text-primary: #e6e8ec;
+            --text-secondary: #b7bec9;
+            --text-muted: #8e97a3;
+            --border-soft: rgba(255, 255, 255, 0.08);
+            --accent-muted: #6f8199;
+            --accent-focus: rgba(125, 152, 186, 0.35);
+            --shadow-soft: 0 18px 48px rgba(0, 0, 0, 0.24);
+            --radius-md: 12px;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            padding: 14px;
+            background: var(--bg-main);
+            color: var(--text-primary);
+        }
+
+        h2 {
+            margin: 0 0 10px 0;
+            font-size: 24px;
+            color: var(--text-primary);
+            font-weight: 700;
+            letter-spacing: 0.2px;
+        }
+
+        #appLayout {
+            display: grid;
+            grid-template-columns: minmax(420px, 1fr) 360px;
+            grid-template-areas:
+                "controls controls"
+                "chart insights";
+            gap: 14px;
+            align-items: stretch;
+            min-height: calc(100vh - 80px);
+        }
+
+        .panel {
+            background: var(--bg-elev-1);
+            border: 1px solid var(--border-soft);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-soft);
+            padding: 12px;
+        }
+
+        #controls {
+            grid-area: controls;
+            display: grid;
+            grid-template-columns: repeat(4, minmax(42px, 1fr));
+            gap: 12px;
+            justify-items: center;
+            align-content: center;
+        }
+
+        .control-stack {
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .control-stack label {
+            font-size: 12px;
+            text-align: left;
+            color: var(--text-secondary);
+            min-height: 16px;
+            font-weight: 600;
+        }
+
+        .label-title {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 2px;
+        }
+
+        .control-track {
+            height: auto;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .vertical-slider {
+            width: 100%;
+            height: 24px;
+            transform: none;
+            accent-color: var(--accent-muted);
+            border-radius: 6px;
+        }
+
+        .control-stack[data-disabled="true"] .vertical-slider {
+            accent-color: #556172;
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .vertical-slider:hover {
+            filter: brightness(1.07);
+        }
+
+        .vertical-slider:focus-visible {
+            outline: none;
+            box-shadow: 0 0 0 3px var(--accent-focus);
+            border-radius: 6px;
+        }
+
+        .axis-end {
+            position: absolute;
+            top: 28px;
+            font-size: 10px;
+            color: var(--text-muted);
+            background: var(--bg-elev-2);
+            border: 1px solid var(--border-soft);
+            border-radius: 10px;
+            padding: 1px 6px;
+            pointer-events: none;
+        }
+
+        .axis-end.top {
+            right: 0;
+        }
+
+        .axis-end.bottom {
+            left: 0;
+        }
+
+        .control-value {
+            font-variant-numeric: tabular-nums;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+            background: var(--bg-elev-2);
+            border-radius: 8px;
+            min-width: 48px;
+            text-align: center;
+            padding: 4px 6px;
+            border: 1px solid var(--border-soft);
+        }
+
+        #insightStats {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(110px, 1fr));
+            gap: 8px;
+            margin-bottom: 10px;
+            font-size: 13px;
+        }
+
+        #insights {
+            grid-area: insights;
+        }
+
+        .stat-card {
+            background: var(--bg-elev-2);
+            border-radius: 8px;
+            padding: 8px;
+            border: 1px solid var(--border-soft);
+            transition: background 160ms ease;
+        }
+
+        .stat-card:hover {
+            background: #242b36;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: var(--text-muted);
+            display: block;
+            margin-bottom: 4px;
+        }
+
+        .stat-value {
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            color: var(--text-primary);
+        }
+
+        #insightText {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.4;
+            margin-bottom: 8px;
+        }
+
+        #vibeLine,
+        #evidenceLine {
+            font-size: 12px;
+            color: var(--text-secondary);
+            line-height: 1.45;
+            background: var(--bg-elev-2);
+            border: 1px solid var(--border-soft);
+            border-radius: 8px;
+            padding: 8px;
+            margin-bottom: 8px;
+        }
+
+        #myChart {
+            grid-area: chart;
+            width: 100%;
+            height: 100%;
+            min-height: 520px;
+            border: 1px solid #222;
+            border-radius: var(--radius-md);
+            position: relative;
+            overflow: hidden;
+            box-shadow: var(--shadow-soft);
+            background:
+                radial-gradient(circle at 50% 50%, rgba(40, 40, 40, 0.55), rgba(8, 8, 8, 0.95)),
+                repeating-linear-gradient(
+                    0deg,
+                    rgba(255, 255, 255, 0.05) 0px,
+                    rgba(255, 255, 255, 0.05) 1px,
+                    transparent 1px,
+                    transparent 38px
+                ),
+                repeating-linear-gradient(
+                    90deg,
+                    rgba(255, 255, 255, 0.05) 0px,
+                    rgba(255, 255, 255, 0.05) 1px,
+                    transparent 1px,
+                    transparent 38px
+                );
+        }
+
+        #danceFloorCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        #floorLegend {
+            position: absolute;
+            right: 10px;
+            bottom: 10px;
+            background: rgba(26, 31, 38, 0.86);
+            border: 1px solid var(--border-soft);
+            color: var(--text-secondary);
+            font-size: 12px;
+            padding: 8px 10px;
+            border-radius: 6px;
+            line-height: 1.35;
+        }
+
+        @media (max-width: 1100px) {
+            #appLayout {
+                grid-template-columns: 1fr;
+                grid-template-areas:
+                    "controls"
+                    "chart"
+                    "insights";
+            }
+
+            #controls {
+                grid-template-columns: repeat(4, minmax(60px, 1fr));
+            }
+
+            .control-track {
+                height: auto;
+            }
+
+            #myChart {
+                min-height: 420px;
+            }
+        }
+        </style>
+</head>
+<body>
+
+    <h2>Music Pattern Floor</h2>
+    <div id="appLayout">
+        <div id="controls" class="panel">
+            <div class="control-stack">
+                <label for="danceabilitySlider">
+                    <span class="label-title">Danceability</span>
+                </label>
+                <div class="control-track">
+                    <span class="axis-end bottom">Low</span>
+                    <input class="vertical-slider" id="danceabilitySlider" type="range" min="0" max="1" step="0.01" value="0.50">
+                    <span class="axis-end top">High</span>
+                </div>
+                <span id="danceabilityValue" class="control-value">0.50</span>
+            </div>
+            <div class="control-stack">
+                <label for="energySlider">
+                    <span class="label-title">Energy</span>
+                </label>
+                <div class="control-track">
+                    <span class="axis-end bottom">Low</span>
+                    <input class="vertical-slider" id="energySlider" type="range" min="0" max="1" step="0.01" value="0.50">
+                    <span class="axis-end top">High</span>
+                </div>
+                <span id="energyValue" class="control-value">0.50</span>
+            </div>
+            <div class="control-stack">
+                <label for="valenceSlider">
+                    <span class="label-title">Valence</span>
+                </label>
+                <div class="control-track">
+                    <span class="axis-end bottom">Cool</span>
+                    <input class="vertical-slider" id="valenceSlider" type="range" min="0" max="1" step="0.01" value="0.50">
+                    <span class="axis-end top">Warm</span>
+                </div>
+                <span id="valenceValue" class="control-value">0.50</span>
+            </div>
+            <div class="control-stack" data-disabled="true">
+                <label for="popularitySlider">
+                    <span class="label-title">Popularity Auto</span>
+                </label>
+                <div class="control-track">
+                    <span class="axis-end bottom">Low</span>
+                    <input class="vertical-slider" id="popularitySlider" type="range" min="0" max="100" step="1" value="0" disabled>
+                    <span class="axis-end top">High</span>
+                </div>
+                <span id="popularityValue" class="control-value">0</span>
+            </div>
+        </div>
+
+        <div id="myChart">
+            <canvas id="danceFloorCanvas"></canvas>
+            <div id="floorLegend">
+                Dance Floor View<br>
+                X: Danceability, Y: Energy<br>
+                Color: Valence, Glow: Popularity
+            </div>
+        </div>
+
+        <div id="insights" class="panel">
+            <div id="insightStats">
+                <div class="stat-card">
+                    <span class="stat-label">Matched Songs</span>
+                    <span id="matchCount" class="stat-value">0</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Dataset Share</span>
+                    <span id="matchShare" class="stat-value">0%</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Avg Popularity</span>
+                    <span id="avgPopularity" class="stat-value">0</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-label">Change</span>
+                    <span id="changeSummary" class="stat-value">Initial view</span>
+                </div>
+            </div>
+            <div id="insightText">Move sliders to reveal how the selected pattern shifts across songs.</div>
+            <div id="vibeLine">Vibe profile will appear here.</div>
+            <div id="evidenceLine">Pattern evidence summary will appear here.</div>
+        </div>
+    </div>
+
+    <script src="data.js"></script>
+    <script src="script.js"></script>
+
+</body>
+</html>
+
